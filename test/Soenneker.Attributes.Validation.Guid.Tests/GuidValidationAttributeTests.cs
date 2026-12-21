@@ -77,4 +77,21 @@ public sealed class GuidValidationAttributeTests : UnitTest
         validator.IsValid("bad").Should().BeFalse();
         validator.GetValidationResult("bad", context)!.ErrorMessage.Should().Be(GuidValidationAttribute.GetErrorMessage("Id"));
     }
+
+    [Test]
+    public void Context_errors_remain_independent_for_concurrent_and_colliding_names()
+    {
+        var validator = new GuidValidationAttribute();
+        string[] names = ["AccountId", "AnotherId", "A\"Value", new string('x', 128), new string('x', 129)];
+
+        System.Threading.Tasks.Parallel.For(0, 256, i =>
+        {
+            string member = names[i % names.Length];
+            var context = new System.ComponentModel.DataAnnotations.ValidationContext(this) { MemberName = member };
+            var error = validator.GetValidationResult("bad", context)!;
+            error.ErrorMessage = "changed";
+
+            validator.GetValidationResult("bad", context)!.ErrorMessage.Should().Be($"Field \"{member}\" is not valid GUID");
+        });
+    }
 }
