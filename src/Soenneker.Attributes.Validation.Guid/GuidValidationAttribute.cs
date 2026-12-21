@@ -21,17 +21,16 @@ public class GuidValidationAttribute : ValidationAttribute
         return $"Field \"{fieldName}\" is not valid GUID";
     }
 
+    public override bool IsValid(object? value)
+    {
+        // Preserve dispatch to protected overrides on derived attributes.
+        return GetType() == typeof(GuidValidationAttribute) ? IsPopulated(value) : base.IsValid(value);
+    }
+
+    private static bool IsPopulated(object? value) => value is string text && text.IsValidPopulatedGuid();
+
     protected override ValidationResult? IsValid(object? value, ValidationContext? validationContext)
     {
-        if (value == null)
-            return new ValidationResult(GetErrorMessage(validationContext?.MemberName));
-
-        if (value is not string s)
-            return new ValidationResult(GetErrorMessage(validationContext?.MemberName));
-
-        if (s.IsValidPopulatedGuid())
-            return ValidationResult.Success;
-
-        return new ValidationResult(GetErrorMessage(validationContext?.MemberName));
+        return IsPopulated(value) ? ValidationResult.Success : new ValidationResult(GetErrorMessage(validationContext?.MemberName));
     }
 }

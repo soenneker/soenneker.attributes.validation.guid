@@ -68,4 +68,13 @@ public sealed class GuidValidationAttributeTests : UnitTest
 
         result.Should().BeFalse();
     }
+
+    [Test]
+    public void Context_validation_keeps_the_field_name()
+    {
+        var validator = new GuidValidationAttribute();
+        var context = new System.ComponentModel.DataAnnotations.ValidationContext(this) { MemberName = "Id" };
+        validator.IsValid("bad").Should().BeFalse();
+        validator.GetValidationResult("bad", context)!.ErrorMessage.Should().Be(GuidValidationAttribute.GetErrorMessage("Id"));
+    }
 }
